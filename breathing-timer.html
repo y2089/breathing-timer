@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>426呼吸法计时器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .display-area {
+            margin-bottom: 40px;
+        }
+
+        .emotion-display {
+            font-size: 80px;
+            margin-bottom: 20px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes breathe-in {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+
+        @keyframes breathe-out {
+            0%, 100% { transform: scale(1.15); }
+            50% { transform: scale(1); }
+        }
+
+        .emotion-display.inhale {
+            animation: breathe-in 4s linear, float 3s ease-in-out infinite;
+        }
+
+        .emotion-display.hold {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .emotion-display.exhale {
+            animation: breathe-out 6s linear, float 3s ease-in-out infinite;
+        }
+
+        .phase-display {
+            background: #f5f5f5;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .phase-name {
+            font-size: 24px;
+            color: #667eea;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .phase-progress {
+            font-size: 48px;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Monaco', monospace;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.1s linear;
+            border-radius: 10px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        button {
+            padding: 14px 32px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .start-btn {
+            background: #667eea;
+            color: white;
+        }
+
+        .start-btn:hover:not(:disabled) {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .start-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .end-btn {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .end-btn:hover:not(:disabled) {
+            background: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+        }
+
+        .end-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .stats {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .status-text {
+            color: #999;
+            font-size: 13px;
+            margin-top: 20px;
+            min-height: 20px;
+        }
+
+        .copyright {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+            color: #bbb;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>426呼吸法计时器</h1>
+        
+        <div class="display-area">
+            <div class="emotion-display" id="emotionDisplay">😌</div>
+
+            <div class="phase-display">
+                <div class="phase-name" id="phaseName">准备就绪</div>
+                <div class="phase-progress" id="phaseProgress">-</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="start-btn" id="startBtn">开始</button>
+            <button class="end-btn" id="endBtn" disabled>结束</button>
+        </div>
+
+        <div class="stats">
+            <div class="stat-item">
+                <span>当前阶段</span>
+                <span class="stat-value" id="currentPhase">-</span>
+            </div>
+            <div class="stat-item">
+                <span>经过时间</span>
+                <span class="stat-value" id="elapsedTime">0 秒</span>
+            </div>
+        </div>
+
+        <div class="status-text" id="statusText"></div>
+
+        <div class="copyright">© The 2089 Foundation</div>
+    </div>
+
+    <script>
+        const PHASES = {
+            inhale: { name: '吸气', duration: 4000, displayName: '吸 气' },
+            hold: { name: '屏气', duration: 2000, displayName: '屏 气' },
+            exhale: { name: '呼气', duration: 6000, displayName: '呼 气' }
+        };
+
+        const phaseOrder = ['inhale', 'hold', 'exhale'];
+
+        let isRunning = false;
+        let currentPhaseIndex = 0;
+        let cycleCount = 0;
+        let startTime = null;
+        let elapsedBeforeStart = 0;
+        let animationFrameId = null;
+
+        const startBtn = document.getElementById('startBtn');
+        const endBtn = document.getElementById('endBtn');
+        const cycleCountDisplay = document.getElementById('cycleCount');
+        const phaseNameDisplay = document.getElementById('phaseName');
+        const phaseProgressDisplay = document.getElementById('phaseProgress');
+        const progressFill = document.getElementById('progressFill');
+        const currentPhaseDisplay = document.getElementById('currentPhase');
+        const elapsedTimeDisplay = document.getElementById('elapsedTime');
+        const statusText = document.getElementById('statusText');
+        const emotionDisplay = document.getElementById('emotionDisplay');
+
+        const emotionMap = {
+            inhale: { emoji: '😤', label: '吸气中' },
+            hold: { emoji: '😑', label: '屏气中' },
+            exhale: { emoji: '😌', label: '呼气中' }
+        };
+
+        startBtn.addEventListener('click', startBreathing);
+        endBtn.addEventListener('click', endBreathing);
+
+        function startBreathing() {
+            isRunning = true;
+            startTime = Date.now();
+            currentPhaseIndex = 0;
+            cycleCount = 0;
+            elapsedBeforeStart = 0;
+
+            startBtn.disabled = true;
+            endBtn.disabled = false;
+            statusText.textContent = '';
+
+            phaseNameDisplay.textContent = PHASES[phaseOrder[0]].displayName;
+            emotionDisplay.textContent = emotionMap['inhale'].emoji;
+            emotionDisplay.className = 'emotion-display inhale';
+
+            animate();
+        }
+
+        function endBreathing() {
+            isRunning = false;
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+
+            startBtn.disabled = false;
+            endBtn.disabled = true;
+
+            statusText.textContent = `✓ 本次训练完成，共完成 ${cycleCount} 组呼吸`;
+            phaseNameDisplay.textContent = '训练已结束';
+            phaseProgressDisplay.textContent = '-';
+            currentPhaseDisplay.textContent = '-';
+            progressFill.style.width = '0%';
+            emotionDisplay.textContent = '😊';
+            emotionDisplay.className = 'emotion-display';
+        }
+
+        function animate() {
+            if (!isRunning) return;
+
+            const now = Date.now();
+            const totalElapsed = now - startTime + elapsedBeforeStart;
+
+            updateDisplay(totalElapsed);
+            updateElapsedTime(totalElapsed);
+
+            animationFrameId = requestAnimationFrame(animate);
+        }
+
+        function updateDisplay(totalElapsed) {
+            // 一个完整的循环：吸气4秒 + 屏气2秒 + 呼气6秒 = 12秒
+            const cycleDuration = 4000 + 2000 + 6000; // 12秒
+            
+            // 计算完成的组数
+            cycleCount = Math.floor(totalElapsed / cycleDuration);
+            
+            // 计算在当前循环中的位置
+            const timeInCurrentCycle = totalElapsed % cycleDuration;
+            
+            let phase = 'inhale';
+            let timeInCurrentPhase = timeInCurrentCycle;
+            
+            // 判断当前处于哪个阶段
+            if (timeInCurrentPhase < 4000) {
+                phase = 'inhale';
+            } else if (timeInCurrentPhase < 6000) {
+                phase = 'hold';
+                timeInCurrentPhase -= 4000;
+            } else {
+                phase = 'exhale';
+                timeInCurrentPhase -= 6000;
+            }
+
+            const phaseInfo = PHASES[phase];
+            const progress = (timeInCurrentPhase / phaseInfo.duration * 100).toFixed(1);
+            const remaining = Math.ceil((phaseInfo.duration - timeInCurrentPhase) / 1000);
+
+            phaseNameDisplay.textContent = phaseInfo.displayName;
+            phaseProgressDisplay.textContent = remaining;
+            currentPhaseDisplay.textContent = phaseInfo.name;
+            progressFill.style.width = progress + '%';
+
+            // 更新表情和动画
+            emotionDisplay.textContent = emotionMap[phase].emoji;
+            emotionDisplay.className = `emotion-display ${phase}`;
+        }
+
+        function updateElapsedTime(totalElapsed) {
+            const seconds = Math.floor(totalElapsed / 1000);
+            elapsedTimeDisplay.textContent = `${seconds} 秒`;
+        }
+    </script>
+</body>
+</html>
